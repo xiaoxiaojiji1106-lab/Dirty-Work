@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Are you a human?</title>
+<meta name="claude:search" content="A mini game where you log in with a name and solve three distorted-letter captchas to prove you are human. Grey glitchy screen with scanlines.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#d6d6d6;--ink:#0d0d0d;--box:#e8e8e8;--line:#999}
+*{box-sizing:inherit}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg);color:var(--ink);font-family:Roboto,Arial,sans-serif;text-align:center}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.09) 2px 4px);box-shadow:inset 0 0 70px rgba(0,0,0,.6)}
+main{width:100%;max-width:420px}
+h1{font-family:"Times New Roman",Tinos,serif;font-size:clamp(2rem,10vw,3rem);margin:0 0 20px}
+section{display:flex;flex-direction:column;align-items:center;gap:14px}
+[hidden]{display:none!important}
+input[type=text]{width:100%;padding:14px;font-size:1.1rem;text-align:center;background:var(--box);color:var(--ink);border:1px solid var(--line);border-radius:0}
+button{font:700 1.05rem Roboto,Arial,sans-serif;background:#111;color:#fff;border:0;padding:12px 40px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #2457c5;outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;width:100%}
+canvas{flex:1;min-width:0;width:100%;border:1px solid var(--line)}
+.icon{background:none;color:#333;padding:6px;font-size:1.6rem}
+.ae{background:#555;color:#000;padding:0 28px;font:700 2rem serif;text-shadow:0 0 6px #fff;margin-left:6px}
+#err{min-height:1.3em;margin:0;color:#a40000;font-weight:700}
+label.nv{display:flex;gap:12px;align-items:center;background:var(--box);border:1px solid var(--line);padding:16px;width:100%;margin-top:8px}
+label.nv input{width:24px;height:24px}
+.end{font-family:"Times New Roman",serif;font-size:1.8rem;line-height:1.35}
+</style>
+</head>
+<body>
+<main>
+<section id="login">
+  <h1>Log in</h1>
+  <form id="lf" style="display:contents">
+    <input type="text" id="name" placeholder="Your name" aria-label="Your name" autocomplete="off" required>
+    <button>log in</button>
+  </form>
+</section>
+<section id="game" hidden>
+  <h1>Are you a human?</h1>
+  <label class="nv" id="dw"><input type="checkbox" id="chk"> I do the dirty work</label>
+  <section id="cap" hidden style="width:100%">
+  <div class="row">
+    <canvas id="cv" width="600" height="220" role="img" aria-label="Captcha image"></canvas>
+    <button type="button" class="icon" id="redo" aria-label="New picture">⟳</button>
+  </div>
+  <div>Type the <span class="ae">gø</span></div>
+  <form id="cf" style="display:contents" novalidate>
+    <input type="text" id="ans" aria-label="Captcha answer" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <p id="err" role="alert"></p>
+    <button id="go">Next</button>
+  </form>
+  </section>
+</section>
+<section id="done" hidden>
+  <p class="end">Thanks for your time! You might come back to the channel @VIRAGOFLY</p>
+</section>
+</main>
+<script>
+const steps=[["DRT WRK","DIRTYWORK"],["HD&SK","HIDE&SEEK"],["NOTGDGRLS","NOTGOODGIRLS"]];
+const $=id=>document.getElementById(id);
+let i=0;
+const r=(a,b)=>a+Math.random()*(b-a);
+function draw(){
+  const c=$('cv'),x=c.getContext('2d'),t=steps[i][0];
+  x.fillStyle='#c4c4c4';x.fillRect(0,0,600,220);
+  for(let n=0;n<1800;n++){x.fillStyle=`rgba(0,0,0,${r(.05,.4)})`;x.fillRect(r(0,600),r(0,220),2,2)}
+  const fonts=['Arial Black, Arial','Georgia','Impact, sans-serif','Verdana'];
+  const step=540/t.length;
+  [...t].forEach((ch,k)=>{
+    x.save();
+    x.translate(30+step*(k+.5),110+r(-28,28));
+    x.rotate(r(-.4,.4));x.transform(1,r(-.15,.15),r(-.3,.3),1,0,0);
+    x.font=`900 ${Math.min(105,step*1.45)*r(.85,1.1)}px ${fonts[Math.floor(r(0,4))]}`;
+    x.textAlign='center';x.textBaseline='middle';x.fillStyle='#1b1b1b';
+    x.fillText(ch,0,0);x.restore();
+  });
+  for(let n=0;n<5;n++){
+    x.strokeStyle='rgba(25,25,25,.75)';x.lineWidth=r(2,5);x.beginPath();
+    x.moveTo(r(0,150),r(0,220));x.bezierCurveTo(r(100,300),r(0,220),r(300,500),r(0,220),r(450,600),r(0,220));x.stroke();
+  }
+}
+$('lf').onsubmit=e=>{e.preventDefault();if(!$('name').value.trim())return;$('login').hidden=true;$('game').hidden=false};
+$('chk').onchange=()=>{if(!$('chk').checked)return;$('dw').hidden=true;$('cap').hidden=false;draw()};
+$('redo').onclick=draw;
+$('cf').onsubmit=e=>{
+  e.preventDefault();
+  const v=$('ans').value.toUpperCase().replace(/\s+/g,'');
+  if(v!==steps[i][1]){$('err').textContent='Incorrect. Try again.';$('ans').value='';draw();return}
+  $('err').textContent='';$('ans').value='';i++;
+  if(i===steps.length){$('game').hidden=true;$('done').hidden=false;return}
+  if(i===steps.length-1)$('go').textContent='Verify';
+  draw();
+};
+</script>
+</body>
+</html>
